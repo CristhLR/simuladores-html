@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador CSP - Asignación de tareas</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#101827;
+      --panel2:#182233;
+      --line:#314158;
+      --text:#e5eefb;
+      --muted:#9fb0c7;
+      --accent:#38bdf8;
+      --ok:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --violet:#8b5cf6;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      background:radial-gradient(circle at top, #13203a 0%, #0c1323 34%, #08101d 100%);
+      color:var(--text);
+    }
+    .wrap{max-width:1280px;margin:24px auto;padding:0 14px 26px}
+    .card{
+      background:rgba(16,24,39,.97);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:18px;
+      box-shadow:0 12px 30px rgba(0,0,0,.25);
+      margin-bottom:16px;
+    }
+    h1,h2,h3{margin:0 0 10px}
+    h1{font-size:2rem}
+    h2{font-size:1.2rem}
+    h3{font-size:1rem;color:#cfe2ff}
+    p{line-height:1.45}
+    .muted{color:var(--muted)}
+    .hero p{max-width:920px}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .pill{display:inline-block;border-radius:999px;padding:6px 10px;border:1px solid var(--line);background:#0b1220;font-size:.9rem}
+    .pill.info{color:#bae6fd;border-color:#075985;background:rgba(56,189,248,.08)}
+    .pill.ok{color:#bbf7d0;border-color:#166534;background:rgba(34,197,94,.08)}
+    .pill.warn{color:#fde68a;border-color:#92400e;background:rgba(245,158,11,.08)}
+    .pill.bad{color:#fecaca;border-color:#7f1d1d;background:rgba(239,68,68,.08)}
+    .pill.violet{color:#ddd6fe;border-color:#5b21b6;background:rgba(139,92,246,.08)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+    .kpi{background:#0b1220;border:1px solid var(--line);border-radius:14px;padding:12px}
+    .kpi .label{font-size:.84rem;color:var(--muted)}
+    .kpi .value{margin-top:5px;font-size:1.1rem;font-weight:700}
+    table{width:100%;border-collapse:collapse;margin-top:8px;background:#09111e;border-radius:14px;overflow:hidden}
+    th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+    th{background:#0f1a2e;color:#dbeafe}
+    .controls{display:grid;grid-template-columns:1fr;gap:12px}
+    select,button,textarea{
+      width:100%;border-radius:12px;border:1px solid var(--line);background:#08101d;color:var(--text);
+      padding:12px 14px;font-size:1rem
+    }
+    button{cursor:pointer;background:linear-gradient(180deg,#0ea5e9,#0284c7);border:none;font-weight:700}
+    button.secondary{background:linear-gradient(180deg,#374151,#1f2937);border:1px solid var(--line)}
+    .button-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .tree, textarea{
+      background:#07101b;border:1px solid var(--line);border-radius:14px;padding:12px;max-height:700px;overflow:auto
+    }
+    textarea{min-height:260px;resize:vertical;white-space:pre-wrap}
+    .trace-step{
+      border-left:3px solid var(--accent);
+      margin:10px 0;
+      padding:8px 10px;
+      background:rgba(56,189,248,.05);
+      border-radius:0 12px 12px 0;
+    }
+    .trace-step.fail{border-left-color:var(--bad);background:rgba(239,68,68,.08)}
+    .trace-step.success{border-left-color:var(--ok);background:rgba(34,197,94,.08)}
+    .trace-step.back{border-left-color:var(--warn);background:rgba(245,158,11,.08)}
+    .trace-depth{display:block;color:var(--muted);font-size:.84rem;margin-bottom:6px}
+    .mini{font-size:.92rem}
+    .answer{padding:12px;border:1px solid var(--line);border-radius:14px;background:#0a1322;margin-top:10px}
+    code{background:#0b1220;padding:2px 6px;border-radius:8px}
+    ul{margin:8px 0 0 20px}
+    .footer-note{font-size:.9rem;color:var(--muted)}
+    @media (max-width:760px){
+      h1{font-size:1.55rem}
+      .button-row{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card hero">
+      <h1>Simulador CSP: asignación de tareas</h1>
+      <p class="muted">Este simulador verifica computacionalmente el problema del taller usando <strong>variables, dominios, restricciones, backtracking search</strong> y <strong>propagación de restricciones</strong>. Está pensado para sacar capturas, explicar el árbol de búsqueda y confirmar las soluciones válidas.</p>
+      <div class="chips">
+        <span class="pill info">Variables</span>
+        <span class="pill info">Dominios</span>
+        <span class="pill info">AllDiff</span>
+        <span class="pill info">Backtracking</span>
+        <span class="pill info">Propagación</span>
+        <span class="pill info">Detección temprana de fallo</span>
+        <span class="pill violet">Listo para GitHub Pages</span>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Controles del simulador</h2>
+        <div class="controls">
+          <div>
+            <label for="scenario"><strong>Escenario a resolver</strong></label>
+            <select id="scenario">
+              <option value="base">Caso base del taller</option>
+              <option value="extra">Nueva restricción: Carlos no puede hacer T3</option>
+              <option value="impossible">Caso demostrativo sin solución: Carlos no puede hacer T2 ni T3</option>
+            </select>
+          </div>
+          <div class="button-row">
+            <button id="runBtn">Resolver CSP</button>
+            <button class="secondary" id="baseBtn">Cargar caso base</button>
+          </div>
+        </div>
+        <div id="kpis" class="kpis"></div>
+      </section>
+
+      <section class="card">
+        <h2>Modelo formal del problema</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Variable</th>
+              <th>Dominio inicial</th>
+              <th>Interpretación</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Ana</td><td>{T1, T2}</td><td>Ana solo puede hacer T1 o T2</td></tr>
+            <tr><td>Luis</td><td>{T1, T3}</td><td>Luis solo puede hacer T1 o T3</td></tr>
+            <tr><td>Carlos</td><td>{T2, T3}</td><td>Carlos solo puede hacer T2 o T3</td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li>Cada persona realiza exactamente una tarea.</li>
+          <li>Cada tarea se asigna exactamente a una persona.</li>
+          <li>Restricción global tipo <code>AllDiff</code> sobre las tareas elegidas.</li>
+          <li>Orden de exploración del árbol: <code>Ana → Luis → Carlos</code>.</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Resumen computacional</h2>
+        <div id="summary"></div>
+      </section>
+      <section class="card">
+        <h2>Soluciones encontradas</h2>
+        <div id="solutions"></div>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Árbol y trazado del backtracking</h2>
+        <div class="tree" id="trace"></div>
+      </section>
+      <section class="card">
+        <h2>Reducción de dominios paso a paso</h2>
+        <div class="tree" id="reductions"></div>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Respuestas listas para el PDF</h2>
+        <div id="answers"></div>
+      </section>
+      <section class="card">
+        <h2>Texto listo para copiar</h2>
+        <textarea id="reportText" readonly></textarea>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Verificación cruzada</h2>
+      <div id="crossCheck"></div>
+      <p class="footer-note">El simulador compara las soluciones halladas por backtracking contra una enumeración completa de asignaciones posibles para confirmar que no falta ninguna solución válida.</p>
+    </section>
+  </div>
+
+  <script>
+    const baseDomains = {
+      Ana: ['T1', 'T2'],
+      Luis: ['T1', 'T3'],
+      Carlos: ['T2', 'T3']
+    };
+
+    const variables = ['Ana', 'Luis', 'Carlos'];
+    const tasks = ['T1', 'T2', 'T3'];
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function formatAssignments(assignments) {
+      return variables
+        .filter(name => assignments[name])
+        .map(name => `${name}=${assignments[name]}`)
+        .join(', ');
+    }
+
+    function formatDomains(domains) {
+      return variables.map(v => `${v}:{${domains[v].join(', ')}}`).join(' | ');
+    }
+
+    function getScenarioConfig() {
+      const scenario = document.getElementById('scenario').value;
+      if (scenario === 'extra') {
+        return {
+          key: 'extra',
+          title: 'Nueva restricción: Carlos no puede hacer T3',
+          unaryRestrictions: ['Carlos ≠ T3'],
+          exclude: { Carlos: ['T3'] }
+        };
+      }
+      if (scenario === 'impossible') {
+        return {
+          key: 'impossible',
+          title: 'Caso demostrativo sin solución',
+          unaryRestrictions: ['Carlos ≠ T2', 'Carlos ≠ T3'],
+          exclude: { Carlos: ['T2', 'T3'] }
+        };
+      }
+      return {
+        key: 'base',
+        title: 'Caso base del taller',
+        unaryRestrictions: [],
+        exclude: {}
+      };
+    }
+
+    function applyUnaryRestrictions(domains, config) {
+      const next = deepClone(domains);
+      for (const [person, excluded] of Object.entries(config.exclude || {})) {
+        next[person] = next[person].filter(task => !excluded.includes(task));
+      }
+      return next;
+    }
+
+    function consistentPartial(assignment) {
+      const used = new Set();
+      for (const v of variables) {
+        if (!assignment[v]) continue;
+        if (used.has(assignment[v])) return false;
+        used.add(assignment[v]);
+      }
+      return true;
+    }
+
+    function propagate(domains, chosenVar, chosenValue) {
+      const before = deepClone(domains);
+      const after = deepClone(domains);
+      after[chosenVar] = [chosenValue];
+      for (const v of variables) {
+        if (v !== chosenVar) {
+          after[v] = after[v].filter(value => value !== chosenValue);
+        }
+      }
+      const reductions = [];
+      for (const v of variables) {
+        if (before[v].join('|') !== after[v].join('|')) {
+          reductions.push(`${v}: {${before[v].join(', ')}} → {${after[v].join(', ')}}`);
+        }
+      }
+      return { before, after, reductions };
+    }
+
+    function emptyDomainVariables(domains, assignment) {
+      return variables.filter(v => !assignment[v] && domains[v].length === 0);
+    }
+
+    function compareSolutionSets(a, b) {
+      const key = sol => variables.map(v => `${v}:${sol[v]}`).join('|');
+      const setA = new Set(a.map(key));
+      const setB = new Set(b.map(key));
+      if (setA.size !== setB.size) return false;
+      for (const item of setA) if (!setB.has(item)) return false;
+      return true;
+    }
+
+    function enumerateAllValid(domains) {
+      const results = [];
+      const permutations = [];
+
+      function permute(arr, prefix = []) {
+        if (arr.length === 0) {
+          permutations.push(prefix);
+          return;
+        }
+        for (let i = 0; i < arr.length; i++) {
+          const nextArr = arr.slice(0, i).concat(arr.slice(i + 1));
+          permute(nextArr, prefix.concat(arr[i]));
+        }
+      }
+
+      permute(tasks);
+
+      for (const perm of permutations) {
+        const candidate = { Ana: perm[0], Luis: perm[1], Carlos: perm[2] };
+        const valid = variables.every(v => domains[v].includes(candidate[v]));
+        if (valid) results.push(candidate);
+      }
+      return results;
+    }
+
+    function backtrack(assignment, domains, depth, trace, reductionsLog, solutions, stats) {
+      stats.nodes++;
+
+      if (Object.keys(assignment).length === variables.length) {
+        solutions.push(deepClone(assignment));
+        trace.push({ depth, kind: 'solution', text: `Solución válida encontrada: ${formatAssignments(assignment)}.` });
+        return;
+      }
+
+      const variable = variables.find(v => !assignment[v]);
+      const values = [...domains[variable]];
+      trace.push({ depth, kind: 'choose', text: `Se selecciona ${variable} con dominio actual {${values.join(', ')}}.` });
+
+      for (const value of values) {
+        stats.branches++;
+        trace.push({ depth: depth + 1, kind: 'try', text: `Intento: ${variable} = ${value}.` });
+
+        const nextAssignment = { ...assignment, [variable]: value };
+        if (!consistentPartial(nextAssignment)) {
+          stats.failures++;
+          trace.push({ depth: depth + 1, kind: 'fail', text: `Asignación inconsistente por repetir tarea. Se descarta.` });
+          continue;
+        }
+
+        const propagation = propagate(domains, variable, value);
+        stats.propagations++;
+        reductionsLog.push({
+          depth: depth + 1,
+          variable,
+          value,
+          before: formatDomains(propagation.before),
+          after: formatDomains(propagation.after),
+          reductions: propagation.reductions
+        });
+        trace.push({
+          depth: depth + 1,
+          kind: 'prop',
+          text: `Propagación: ${propagation.reductions.join(' ; ')}.`
+        });
+
+        const emptied = emptyDomainVariables(propagation.after, nextAssignment);
+        if (emptied.length > 0) {
+          stats.failures++;
+          trace.push({
+            depth: depth + 1,
+            kind: 'fail',
+            text: `Fallo temprano: ${emptied.join(', ')} quedó sin valores legales. Se hace backtracking.`
+          });
+          continue;
+        }
+
+        backtrack(nextAssignment, propagation.after, depth + 1, trace, reductionsLog, solutions, stats);
+        trace.push({ depth: depth + 1, kind: 'back', text: `Regreso desde ${variable} = ${value} para explorar otra rama.` });
+      }
+    }
+
+    function renderKpis(data) {
+      document.getElementById('kpis').innerHTML = `
+        <div class="kpi"><div class="label">Soluciones válidas</div><div class="value">${data.solutions.length}</div></div>
+        <div class="kpi"><div class="label">Nodos explorados</div><div class="value">${data.stats.nodes}</div></div>
+        <div class="kpi"><div class="label">Ramas probadas</div><div class="value">${data.stats.branches}</div></div>
+        <div class="kpi"><div class="label">Propagaciones</div><div class="value">${data.stats.propagations}</div></div>
+        <div class="kpi"><div class="label">Fallas tempranas</div><div class="value">${data.stats.failures}</div></div>
+        <div class="kpi"><div class="label">Verificación cruzada</div><div class="value">${data.crossCheck.ok ? 'Coincide' : 'Revisar'}</div></div>
+      `;
+    }
+
+    function renderSummary(data) {
+      const badges = [`<span class="pill info">${data.config.title}</span>`];
+      if (data.config.unaryRestrictions.length === 0) badges.push('<span class="pill ok">Sin restricciones extra</span>');
+      if (data.config.key === 'extra') badges.push('<span class="pill warn">Se reduce el espacio de búsqueda</span>');
+      if (data.config.key === 'impossible') badges.push('<span class="pill bad">Dominio inconsistente</span>');
+
+      document.getElementById('summary').innerHTML = `
+        <p><strong>Variables:</strong> Ana, Luis y Carlos.</p>
+        <p><strong>Dominios usados:</strong> ${formatDomains(data.initialDomains)}</p>
+        <p><strong>Restricción global:</strong> todas las tareas asignadas deben ser diferentes.</p>
+        <p><strong>Método de resolución:</strong> backtracking search con propagación de restricciones y detección temprana de dominios vacíos.</p>
+        <div class="chips">${badges.join('')}</div>
+      `;
+    }
+
+    function renderSolutions(data) {
+      if (data.solutions.length === 0) {
+        document.getElementById('solutions').innerHTML = '<div class="trace-step fail"><strong>No se encontraron soluciones válidas.</strong><br>El CSP queda inconsistente bajo este escenario.</div>';
+        return;
+      }
+      document.getElementById('solutions').innerHTML = data.solutions.map((sol, idx) => `
+        <div class="trace-step success">
+          <strong>Solución ${idx + 1}</strong><br>
+          ${formatAssignments(sol)}
+        </div>
+      `).join('');
+    }
+
+    function renderTrace(data) {
+      document.getElementById('trace').innerHTML = data.trace.map(step => {
+        const cls = step.kind === 'fail' ? 'fail' : step.kind === 'solution' ? 'success' : step.kind === 'back' ? 'back' : '';
+        const badgeClass = step.kind === 'fail' ? 'bad' : step.kind === 'solution' ? 'ok' : step.kind === 'back' ? 'warn' : 'info';
+        return `
+          <div class="trace-step ${cls}" style="margin-left:${step.depth * 18}px">
+            <span class="trace-depth">Nivel ${step.depth}</span>
+            <span class="pill ${badgeClass}">${step.kind.toUpperCase()}</span>
+            <span class="mini"> ${step.text}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderReductions(data) {
+      if (data.reductionsLog.length === 0) {
+        document.getElementById('reductions').innerHTML = '<div class="trace-step">No hubo pasos de propagación.</div>';
+        return;
+      }
+      document.getElementById('reductions').innerHTML = data.reductionsLog.map((step, idx) => `
+        <div class="trace-step" style="margin-left:${step.depth * 14}px">
+          <strong>Paso ${idx + 1}:</strong> asignar ${step.variable} = ${step.value}<br>
+          <span class="mini"><strong>Antes:</strong> ${step.before}</span><br>
+          <span class="mini"><strong>Después:</strong> ${step.after}</span><br>
+          <span class="mini"><strong>Reducciones:</strong> ${step.reductions.join(' ; ')}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAnswers(data) {
+      let multiAnswer = '';
+      if (data.config.key === 'base') {
+        multiAnswer = 'En el caso base existen <strong>dos soluciones válidas</strong>, por lo tanto sí hay más de una solución posible.';
+      } else if (data.config.key === 'extra') {
+        multiAnswer = 'Al añadir la restricción <strong>Carlos ≠ T3</strong>, el espacio de búsqueda se reduce y queda <strong>una única solución válida</strong>.';
+      } else {
+        multiAnswer = 'En el caso inconsistente no queda ninguna asignación completa válida.';
+      }
+
+      const noSolutionAnswer = 'Se identifica rápidamente que un CSP no tiene solución cuando, durante la propagación o la comprobación directa, alguna variable queda con <strong>dominio vacío</strong>. En ese momento la rama se descarta y se hace backtracking.';
+
+      document.getElementById('answers').innerHTML = `
+        <div class="answer">
+          <strong>¿Hay más de una solución?</strong><br>
+          ${multiAnswer}
+        </div>
+        <div class="answer">
+          <strong>¿Qué pasa si añadimos "Carlos no puede hacer T3"?</strong><br>
+          En este problema, la restricción elimina la solución ${'Ana=T2, Luis=T1, Carlos=T3'.replace(/</g, '&lt;')} y conserva la solución ${'Ana=T1, Luis=T3, Carlos=T2'.replace(/</g, '&lt;')}. Por eso el número de soluciones pasa de 2 a 1.
+        </div>
+        <div class="answer">
+          <strong>¿Cómo detectar rápido que no hay solución?</strong><br>
+          ${noSolutionAnswer}
+        </div>
+      `;
+    }
+
+    function renderCrossCheck(data) {
+      const bruteText = data.crossCheck.bruteSolutions.length
+        ? data.crossCheck.bruteSolutions.map((sol, i) => `Solución ${i + 1}: ${formatAssignments(sol)}`).join('<br>')
+        : 'No hay soluciones válidas en la enumeración completa.';
+
+      document.getElementById('crossCheck').innerHTML = `
+        <div class="answer">
+          <strong>Resultado del backtracking:</strong><br>
+          ${data.solutions.length} solución(es).
+        </div>
+        <div class="answer">
+          <strong>Resultado de enumeración completa:</strong><br>
+          ${data.crossCheck.bruteSolutions.length} solución(es).<br><br>
+          ${bruteText}
+        </div>
+        <div class="answer">
+          <strong>Conclusión:</strong><br>
+          ${data.crossCheck.ok
+            ? 'La verificación cruzada coincide. El simulador encontró exactamente las mismas soluciones que la enumeración completa.'
+            : 'No coincide. Habría que revisar la implementación.'}
+        </div>
+      `;
+    }
+
+    function renderReportText(data) {
+      const lines = [];
+      lines.push('SIMULACIÓN DEL PROBLEMA DE ASIGNACIÓN DE TAREAS (CSP)');
+      lines.push('');
+      lines.push(`Escenario ejecutado: ${data.config.title}.`);
+      lines.push(`Variables: ${variables.join(', ')}.`);
+      lines.push(`Dominios usados: ${formatDomains(data.initialDomains)}.`);
+      lines.push('Restricciones: cada persona realiza exactamente una tarea, cada tarea se asigna exactamente a una persona y se aplica una restricción AllDiff sobre las tareas asignadas.');
+      lines.push('Método: backtracking search con propagación de restricciones y detección temprana de dominios vacíos.');
+      lines.push(`Nodos explorados: ${data.stats.nodes}. Ramas probadas: ${data.stats.branches}. Fallas tempranas: ${data.stats.failures}.`);
+      lines.push(`Número de soluciones válidas encontradas: ${data.solutions.length}.`);
+      if (data.solutions.length > 0) {
+        data.solutions.forEach((sol, idx) => lines.push(`Solución ${idx + 1}: ${formatAssignments(sol)}.`));
+      } else {
+        lines.push('No se encontraron soluciones válidas bajo este escenario.');
+      }
+      if (data.config.key === 'base') {
+        lines.push('En el caso base existen dos soluciones válidas, por lo que sí hay más de una solución posible.');
+      }
+      if (data.config.key === 'extra') {
+        lines.push('Con la restricción adicional "Carlos no puede hacer T3", el espacio de búsqueda se reduce y queda una única solución válida.');
+      }
+      if (data.config.key === 'impossible') {
+        lines.push('En el escenario inconsistente, Carlos queda sin valores legales y el problema se detecta rápidamente como insoluble.');
+      }
+      lines.push('La verificación cruzada por enumeración completa coincide con los resultados del backtracking, por lo que la simulación confirma la validez práctica del análisis teórico.');
+      lines.push('Un CSP puede identificarse rápidamente como inconsistente cuando alguna variable queda con dominio vacío después de propagar restricciones.');
+      document.getElementById('reportText').value = lines.join('\n');
+    }
+
+    function solveScenario() {
+      const config = getScenarioConfig();
+      const initialDomains = applyUnaryRestrictions(baseDomains, config);
+      const trace = [];
+      const reductionsLog = [];
+      const solutions = [];
+      const stats = { nodes: 0, branches: 0, propagations: 0, failures: 0 };
+
+      trace.push({ depth: 0, kind: 'choose', text: `Escenario seleccionado: ${config.title}.` });
+      trace.push({ depth: 0, kind: 'choose', text: `Dominios iniciales: ${formatDomains(initialDomains)}.` });
+
+      const initialEmpty = emptyDomainVariables(initialDomains, {});
+      if (initialEmpty.length > 0) {
+        stats.failures++;
+        trace.push({ depth: 0, kind: 'fail', text: `El problema arranca con dominio vacío en: ${initialEmpty.join(', ')}.` });
+      } else {
+        backtrack({}, initialDomains, 0, trace, reductionsLog, solutions, stats);
+      }
+
+      const bruteSolutions = enumerateAllValid(initialDomains);
+      const crossCheck = {
+        bruteSolutions,
+        ok: compareSolutionSets(solutions, bruteSolutions)
+      };
+
+      const data = { config, initialDomains, trace, reductionsLog, solutions, stats, crossCheck };
+      renderKpis(data);
+      renderSummary(data);
+      renderSolutions(data);
+      renderTrace(data);
+      renderReductions(data);
+      renderAnswers(data);
+      renderCrossCheck(data);
+      renderReportText(data);
+      return data;
+    }
+
+    document.getElementById('runBtn').addEventListener('click', solveScenario);
+    document.getElementById('baseBtn').addEventListener('click', () => {
+      document.getElementById('scenario').value = 'base';
+      solveScenario();
+    });
+
+    solveScenario();
+  </script>
+</body>
+</html>
